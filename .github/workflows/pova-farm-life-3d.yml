@@ -1,0 +1,31 @@
+name: Build POVA Farm Life 3D APK
+on:
+  push:
+    paths:
+      - 'farm-life-3d/**'
+      - '.github/workflows/pova-farm-life-3d.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: farm-life-3d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: POVA-Farm-Life-3D-debug
+          path: farm-life-3d/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
