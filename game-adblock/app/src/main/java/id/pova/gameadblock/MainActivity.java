@@ -12,9 +12,16 @@ import com.google.android.gms.ads.AdView;
 import com.google.android.gms.ads.MobileAds;
 
 public class MainActivity extends Activity {
-    private TextView status, count;
     private AdView adView;
     private static final int VPN_REQUEST = 41;
+
+    private TextView makeText(String value, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        return t;
+    }
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -22,55 +29,45 @@ public class MainActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(1);
-        root.setPadding(28,40,28,28);
+        root.setPadding(24,32,24,24);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setBackgroundColor(0xff080d19);
 
-        TextView logo = new TextView(this);
-        logo.setText("🛡️  POVA");
-        logo.setTextSize(32);
-        logo.setTextColor(0xff55d9ff);
+        TextView logo = makeText("POVA", 34, 0xff55d9ff);
         logo.setGravity(Gravity.CENTER);
+        logo.setTypeface(null, 1);
         root.addView(logo);
 
-        TextView sub = new TextView(this);
-        sub.setText("GAME ADBLOCK");
-        sub.setTextColor(-1);
-        sub.setTextSize(18);
-        sub.setPadding(0,4,0,28);
+        TextView sub = makeText("GAME ADBLOCK  •  GAME FRIENDLY", 14, 0xffffffff);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0,4,0,24);
         root.addView(sub);
 
-        status = new TextView(this);
-        status.setText("STATUS: NONAKTIF");
-        status.setTextColor(0xffff7777);
-        status.setTextSize(18);
-        root.addView(status);
+        TextView intro = makeText("Kurangi iklan yang tidak wajib saat bermain.\nIklan bonus/reward dari game tetap perlu ditonton sampai selesai agar hadiah dan pemasangan livery berhasil.", 14, 0xffd5e2f5);
+        intro.setGravity(Gravity.CENTER);
+        intro.setPadding(14,16,14,16);
+        intro.setBackgroundColor(0xff142238);
+        root.addView(intro);
 
         Button on = new Button(this);
-        on.setText("AKTIFKAN PEMBLOKIR");
+        on.setText("AKTIFKAN FILTER DNS");
         root.addView(on);
 
         Button off = new Button(this);
-        off.setText("MATIKAN");
+        off.setText("MATIKAN FILTER");
         root.addView(off);
 
-        count = new TextView(this);
-        count.setText("Filter DNS aktif saat VPN berjalan.\nIklan yang memakai DNS terenkripsi atau server pihak pertama bisa lolos.");
-        count.setTextColor(0xffc4d1e4);
-        count.setPadding(0,26,0,20);
-        root.addView(count);
+        TextView note = makeText("CATATAN\n• Filter DNS tidak dapat memilih durasi iklan 10 detik.\n• Iklan video wajib dan iklan satu domain dengan game mungkin tetap muncul.\n• Jika bonus tidak muncul, matikan filter lalu coba lagi.", 13, 0xffc4d1e4);
+        note.setPadding(4,22,4,20);
+        root.addView(note);
 
-        TextView adLabel = new TextView(this);
-        adLabel.setText("IKLAN / DUKUNG PENGEMBANG");
-        adLabel.setTextColor(0xff8fa6c8);
-        adLabel.setTextSize(11);
+        TextView adLabel = makeText("IKLAN / DUKUNG PENGEMBANG", 11, 0xff8fa6c8);
         adLabel.setGravity(Gravity.CENTER);
-        adLabel.setPadding(0,12,0,8);
+        adLabel.setPadding(0,10,0,8);
         root.addView(adLabel);
 
         adView = new AdView(this);
         adView.setAdSize(AdSize.BANNER);
-        // Google-provided test banner ID. Replace only with the publisher's own ID for release.
         adView.setAdUnitId("ca-app-pub-3940256099942544/9214589741");
         root.addView(adView);
         adView.loadAd(new AdRequest.Builder().build());
@@ -78,35 +75,31 @@ public class MainActivity extends Activity {
         setContentView(root);
 
         on.setOnClickListener(v -> {
-            Intent i=VpnService.prepare(this);
-            if(i!=null) startActivityForResult(i,VPN_REQUEST);
-            else startService(new Intent(this,AdBlockVpnService.class).setAction("START"));
+            Intent i = VpnService.prepare(this);
+            if (i != null) startActivityForResult(i, VPN_REQUEST);
+            else startService(new Intent(this, AdBlockVpnService.class).setAction("START"));
         });
-        off.setOnClickListener(v -> {
-            stopService(new Intent(this,AdBlockVpnService.class));
-            status.setText("STATUS: NONAKTIF");
-            status.setTextColor(0xffff7777);
-        });
+        off.setOnClickListener(v -> stopService(new Intent(this, AdBlockVpnService.class)));
     }
 
-    @Override protected void onActivityResult(int r,int c,Intent d) {
-        super.onActivityResult(r,c,d);
-        if(r==VPN_REQUEST && c==RESULT_OK)
-            startService(new Intent(this,AdBlockVpnService.class).setAction("START"));
+    @Override protected void onActivityResult(int r, int c, Intent d) {
+        super.onActivityResult(r, c, d);
+        if (r == VPN_REQUEST && c == RESULT_OK)
+            startService(new Intent(this, AdBlockVpnService.class).setAction("START"));
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if(adView!=null) adView.resume();
+        if (adView != null) adView.resume();
     }
 
     @Override protected void onPause() {
-        if(adView!=null) adView.pause();
+        if (adView != null) adView.pause();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
-        if(adView!=null) adView.destroy();
+        if (adView != null) adView.destroy();
         super.onDestroy();
     }
 }
