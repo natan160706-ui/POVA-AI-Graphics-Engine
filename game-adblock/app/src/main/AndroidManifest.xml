@@ -1,13 +1,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="POVA Game AdBlock" android:allowBackup="false">
+    <application
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:label="POVA Game AdBlock"
+        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false">
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713"/>
         <activity android:name=".MainActivity" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
         </activity>
-        <service android:name=".AdBlockVpnService" android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false">
+        <service android:name=".AdBlockVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false">
             <intent-filter><action android:name="android.net.VpnService"/></intent-filter>
         </service>
     </application>
