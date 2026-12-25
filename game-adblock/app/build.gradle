@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'id.pova.gameadblock'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'id.pova.gameadblock'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}
