@@ -1,6 +1,7 @@
 package com.pova.farmlife;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.opengl.GLSurfaceView;
 import android.opengl.GLES20;
 import android.opengl.Matrix;
@@ -22,9 +23,26 @@ public class MainActivity extends Activity {
     private TextView hud;
     private int day = 1, money = 120, seeds = 5, harvest = 0;
     private boolean planted = false, grown = false;
+    private String selectedGender = "Belum dipilih";
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        showCharacterSelection();
+    }
+
+    private void showCharacterSelection() {
+        new AlertDialog.Builder(this)
+            .setTitle("POVA FARM LIFE — Pilih Karakter")
+            .setMessage("Pilih karakter untuk memulai kisah di Lembah Arunika. Model visual dan kostum gender masih tahap pengembangan.")
+            .setItems(new String[]{"Laki-laki", "Perempuan"}, (dialog, which) -> {
+                selectedGender = which == 0 ? "Laki-laki" : "Perempuan";
+                launchFarm();
+            })
+            .setCancelable(false)
+            .show();
+    }
+
+    private void launchFarm() {
         FrameLayout root = new FrameLayout(this);
         game = new FarmView();
         root.addView(game);
@@ -89,7 +107,7 @@ public class MainActivity extends Activity {
         updateHud();
     }
     private void updateHud() {
-        if(hud!=null) hud.setText("POVA FARM LIFE 3D   |   Hari "+day+"\nKoin: "+money+"   Benih: "+seeds+"   Panen: "+harvest);
+        if(hud!=null) hud.setText("POVA FARM LIFE 3D   |   "+selectedGender+"   |   Hari "+day+"\nKoin: "+money+"   Benih: "+seeds+"   Panen: "+harvest);
     }
 
     class FarmView extends GLSurfaceView {
