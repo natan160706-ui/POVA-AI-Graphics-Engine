@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
 
     private void launchFarm() {
         FrameLayout root = new FrameLayout(this);
-        game = new FarmView();
+        game = new FarmView(selectedGender);
         root.addView(game);
         hud = new TextView(this);
         hud.setTextColor(Color.WHITE); hud.setTextSize(16);
@@ -112,10 +112,10 @@ public class MainActivity extends Activity {
 
     class FarmView extends GLSurfaceView {
         FarmRenderer renderer;
-        FarmView() {
+        FarmView(String gender) {
             super(MainActivity.this);
             setEGLContextClientVersion(2);
-            renderer = new FarmRenderer();
+            renderer = new FarmRenderer(gender);
             setRenderer(renderer);
             setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         }
@@ -124,8 +124,10 @@ public class MainActivity extends Activity {
 
     static class FarmRenderer implements GLSurfaceView.Renderer {
         private final float[] projection=new float[16], view=new float[16], model=new float[16], mv=new float[16], mvp=new float[16];
-        private FloatBuffer cube;
+        private FloatBuffer cube, sphere;
+        private final String gender;
         private int program, posHandle, mvpHandle, colorHandle;
+        FarmRenderer(String gender){ this.gender=gender; }
         volatile float moveX=0, moveZ=0;
         float px=0, pz=4, facing=0;
         boolean planted=false;
@@ -149,6 +151,7 @@ public class MainActivity extends Activity {
             colorHandle=GLES20.glGetUniformLocation(program,"uColor");
             cube=ByteBuffer.allocateDirect(VERTICES.length*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
             cube.put(VERTICES).position(0);
+            sphere=makeSphere(14,20);
         }
         int shader(int type,String src){int s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s;}
         @Override public void onSurfaceChanged(javax.microedition.khronos.opengles.GL10 gl,int w,int h){
@@ -180,12 +183,83 @@ public class MainActivity extends Activity {
             for(int i=-9;i<=9;i+=3){draw(i,.35f,-10,.12f,.8f,.12f,new float[]{.72f,.55f,.3f,1});draw(i,.35f,10,.12f,.8f,.12f,new float[]{.72f,.55f,.3f,1});}
             // trees
             tree(-10,-5); tree(10,-9); tree(11,4); tree(-10,8); tree(4,-11);
-            // player: stylized 3D farmer
-            draw(px,.45f,pz,.65f,.9f,.48f,new float[]{.18f,.32f,.78f,1});
-            draw(px,1.12f,pz,.48f,.48f,.46f,new float[]{.91f,.68f,.49f,1});
-            draw(px,1.42f,pz,.62f,.16f,.62f,new float[]{.83f,.22f,.12f,1});
-            draw(px-.2f,-.05f,pz,.2f,.45f,.22f,new float[]{.22f,.18f,.14f,1});
-            draw(px+.2f,-.05f,pz,.2f,.45f,.22f,new float[]{.22f,.18f,.14f,1});
+            // Actual rounded humanoid character assembled from sphere meshes (not cube blocks).
+            drawCharacter(px,pz);
+        }
+
+        FloatBuffer makeSphere(int stacks,int slices){
+            float[] data=new float[stacks*slices*6*3]; int k=0;
+            for(int i=0;i<stacks;i++){
+                float p0=(float)Math.PI*(-0.5f+(float)i/stacks);
+                float p1=(float)Math.PI*(-0.5f+(float)(i+1)/stacks);
+                for(int j=0;j<slices;j++){
+                    float t0=(float)(2*Math.PI*j/slices), t1=(float)(2*Math.PI*(j+1)/slices);
+                    float[] a=point(p0,t0), b=point(p1,t0), d=point(p0,t1), e=point(p1,t1);
+                    float[][] tri={a,b,d,d,b,e};
+                    for(float[] v:tri){data[k++]=v[0];data[k++]=v[1];data[k++]=v[2];}
+                }
+            }
+            FloatBuffer out=ByteBuffer.allocateDirect(k*4).order(ByteOrder.nativeOrder()).asFloatBuffer();
+            out.put(data,0,k).position(0); return out;
+        }
+        float[] point(float lat,float lon){
+            float cl=(float)Math.cos(lat);
+            return new float[]{cl*(float)Math.cos(lon),(float)Math.sin(lat),cl*(float)Math.sin(lon)};
+        }
+        void oval(float x,float y,float z,float sx,float sy,float sz,float[] color){
+            Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z); Matrix.scaleM(model,0,sx,sy,sz);
+            Matrix.multiplyMM(mv,0,view,0,model,0); Matrix.multiplyMM(mvp,0,projection,0,mv,0);
+            GLES20.glUniformMatrix4fv(mvpHandle,1,false,mvp,0); GLES20.glUniform4fv(colorHandle,1,color,0);
+            GLES20.glEnableVertexAttribArray(posHandle); sphere.position(0);
+            GLES20.glVertexAttribPointer(posHandle,3,GLES20.GL_FLOAT,false,0,sphere);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,14*20*6);
+        }
+        void drawCharacter(float x,float z){
+            boolean female="Perempuan".equals(gender);
+            float[] skin={0.72f,0.43f,0.28f,1}, dark={0.12f,0.075f,0.045f,1};
+            float[] shirt=female?new float[]{0.88f,0.72f,0.48f,1}:new float[]{0.22f,0.38f,0.24f,1};
+            float[] pants=female?new float[]{0.63f,0.22f,0.12f,1}:new float[]{0.16f,0.20f,0.25f,1};
+            float bob=(Math.abs(moveX)+Math.abs(moveZ)>0.01f)?(float)Math.sin(System.nanoTime()*0.000000012)*0.035f:0;
+            // boots and legs
+            oval(x-.16f,.12f,z+.015f,.15f,.13f,.23f,dark);
+            oval(x+.16f,.12f,z+.015f,.15f,.13f,.23f,dark);
+            oval(x-.16f,.43f+bob,z,.115f,.34f,.13f,pants);
+            oval(x+.16f,.43f-bob,z,.115f,.34f,.13f,pants);
+            // torso, shoulders and neck
+            oval(x,.99f+bob,z,.34f,.48f,.22f,shirt);
+            oval(x-.32f,1.19f+bob,z,.17f,.19f,.18f,shirt);
+            oval(x+.32f,1.19f-bob,z,.17f,.19f,.18f,shirt);
+            oval(x,1.48f+bob,z,.105f,.14f,.11f,skin);
+            // arms and hands
+            oval(x-.39f, .91f+bob,z,.115f,.38f,.12f,shirt);
+            oval(x+.39f, .91f-bob,z,.115f,.38f,.12f,shirt);
+            oval(x-.40f,.56f+bob,z+.015f,.105f,.13f,.105f,skin);
+            oval(x+.40f,.56f-bob,z+.015f,.105f,.13f,.105f,skin);
+            // head, ears and facial features facing toward camera (+Z)
+            oval(x,1.78f+bob,z,.255f,.31f,.235f,skin);
+            oval(x-.255f,1.79f+bob,z,.055f,.09f,.07f,skin);
+            oval(x+.255f,1.79f+bob,z,.055f,.09f,.07f,skin);
+            oval(x-.095f,1.82f+bob,z+.205f,.027f,.035f,.018f,dark);
+            oval(x+.095f,1.82f+bob,z+.205f,.027f,.035f,.018f,dark);
+            oval(x,1.73f+bob,z+.225f,.035f,.045f,.035f,skin);
+            oval(x,1.65f+bob,z+.208f,.065f,.018f,.014f,new float[]{0.30f,0.08f,0.07f,1});
+            // hair silhouette and distinct hairstyle
+            if(female){
+                oval(x,2.02f+bob,z-.015f,.275f,.16f,.25f,dark);
+                oval(x-.23f,1.83f+bob,z-.035f,.075f,.24f,.11f,dark);
+                oval(x+.23f,1.83f+bob,z-.035f,.075f,.24f,.11f,dark);
+                oval(x+.28f,1.78f+bob,z-.16f,.11f,.22f,.11f,dark); // ponytail
+                // overall bib and straps
+                oval(x,.99f+bob,z+.205f,.19f,.23f,.035f,pants);
+                oval(x-.22f,1.22f+bob,z+.17f,.045f,.24f,.035f,pants);
+                oval(x+.22f,1.22f+bob,z+.17f,.045f,.24f,.035f,pants);
+            }else{
+                oval(x,2.02f+bob,z-.015f,.27f,.15f,.24f,dark);
+                oval(x-.22f,1.91f+bob,z+.02f,.065f,.13f,.12f,dark);
+                oval(x+.22f,1.91f+bob,z+.02f,.065f,.13f,.12f,dark);
+                // simple work vest and shirt seam
+                oval(x,.99f+bob,z+.207f,.19f,.34f,.025f,new float[]{0.47f,0.29f,0.14f,1});
+            }
         }
         void tree(float x,float z){
             draw(x,.65f,z,.35f,1.4f,.35f,new float[]{.35f,.2f,.1f,1});
