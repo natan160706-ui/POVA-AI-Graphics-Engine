@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.content.SharedPreferences;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -24,10 +25,39 @@ public class MainActivity extends Activity {
     private int day = 1, money = 120, seeds = 5, harvest = 0;
     private boolean planted = false, grown = false;
     private String selectedGender = "Belum dipilih";
+    private SharedPreferences progress;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        showCharacterSelection();
+        progress = getSharedPreferences("pova_farm_save", MODE_PRIVATE);
+        day = progress.getInt("day", 1);
+        money = progress.getInt("money", 120);
+        seeds = progress.getInt("seeds", 5);
+        harvest = progress.getInt("harvest", 0);
+        planted = progress.getBoolean("planted", false);
+        grown = progress.getBoolean("grown", false);
+        selectedGender = progress.getString("gender", "Belum dipilih");
+        if ("Belum dipilih".equals(selectedGender)) showCharacterSelection();
+        else launchFarm();
+    }
+
+    private void saveProgress() {
+        if (progress == null) return;
+        progress.edit().putInt("day", day).putInt("money", money)
+            .putInt("seeds", seeds).putInt("harvest", harvest)
+            .putBoolean("planted", planted).putBoolean("grown", grown)
+            .putString("gender", selectedGender).apply();
+    }
+
+    @Override protected void onPause() {
+        saveProgress();
+        if (game != null) game.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (game != null) game.onResume();
     }
 
     private void showCharacterSelection() {
@@ -116,6 +146,7 @@ public class MainActivity extends Activity {
             super(MainActivity.this);
             setEGLContextClientVersion(2);
             renderer = new FarmRenderer(gender);
+            setPreserveEGLContextOnPause(true);
             setRenderer(renderer);
             setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         }
