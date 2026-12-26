@@ -1,4 +1,4 @@
-name: Build POVA Farm Life 3D APK
+name: Build POVA Farm Life 3D Release APK
 on:
   push:
     paths:
@@ -22,10 +22,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Build signed release candidate
+        run: gradle --no-daemon assembleRelease
+      - name: Publish release APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: POVA-Farm-Life-3D-debug
-          path: farm-life-3d/app/build/outputs/apk/debug/*.apk
+          name: POVA-Farm-Life-3D-release-candidate
+          path: farm-life-3d/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
